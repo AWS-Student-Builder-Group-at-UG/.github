@@ -15,12 +15,21 @@ Zero external dependencies. Run:
 
 from __future__ import annotations
 
+import base64
 import html
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 ASSETS.mkdir(parents=True, exist_ok=True)
+SCRIPTS_DIR = Path(__file__).resolve().parent
+
+
+def img_data_uri(filename: str) -> str:
+    img_path = SCRIPTS_DIR / filename
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    mime = "image/jpeg" if img_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+    return f"data:{mime};base64,{b64}"
 
 FONT = "'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, Menlo, Consolas, monospace"
 FONT_SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
@@ -152,15 +161,15 @@ ADVISOR = {
 }
 
 TEAM_MEMBERS = [
-    ("MB", "Magno Barco", "AWS SBG Leader", "Lambda · Architecture", "orange"),
-    ("KE", "Kristel Echeverría", "Event Coordinator", "Bedrock · SageMaker", "purple"),
-    ("DS", "Daniel Suárez", "Technical Lead", "Amazon Bedrock", "blue"),
-    ("KP", "Kathia Parrales", "Director of Marketing", "Amazon EventBridge", "pink"),
-    ("FB", "Fernando Baque", "Technical Advisor", "IAM · CloudWatch", "green"),
-    ("IL", "Ian López", "Director of Events", "Amplify · DynamoDB", "blue"),
-    ("AC", "Allison Castro", "Operations & Data Lead", "S3 · CloudFront", "orange"),
-    ("DP", "Daniela Pincay", "Community Outreach", "SES · AWS Educate", "purple"),
-    ("PR", "Paul Rizo", "Cloud Club Captain & Speaker", "CloudFormation · EC2", "green"),
+    ("MB", "Magno Barco", "AWS SBG Leader", "Lambda · Architecture", "LEAD", "orange"),
+    ("KE", "Kristel Echeverría", "Event Coordinator", "Bedrock · SageMaker", "EVENTS", "purple"),
+    ("DS", "Daniel Suárez", "Technical Lead", "Amazon Bedrock", "TECH", "blue"),
+    ("KP", "Kathia Parrales", "Director of Marketing", "Amazon EventBridge", "MEDIA", "pink"),
+    ("FB", "Fernando Baque", "Technical Advisor", "IAM · CloudWatch", "TECH", "green"),
+    ("IL", "Ian López", "Director of Events", "Amplify · DynamoDB", "EVENTS", "blue"),
+    ("AC", "Allison Castro", "Operations & Data Lead", "S3 · CloudFront", "OPS", "orange"),
+    ("DP", "Daniela Pincay", "Community Outreach", "SES · AWS Educate", "MEDIA", "purple"),
+    ("PR", "Paul Rizo", "Cloud Club Captain · Speaker", "CloudFormation · EC2", "FOUNDER", "green"),
 ]
 
 RESOURCES_GRID = [
@@ -197,6 +206,30 @@ def esc(s: str) -> str:
 
 def write_svg(name: str, content: str) -> None:
     (ASSETS / name).write_text(content.strip() + "\n", encoding="utf-8")
+
+
+def hero_badges_bar(mode: str, border_soft: str) -> str:
+    """Render Cloud Club (bronze/silver/gold) + SBG (leader/spark/ignite/surge/flare) badges."""
+    out = []
+    # Cloud Club heptagons (36x36)
+    x = 220
+    for name in ("badge_bronze", "badge_silver", "badge_gold"):
+        out.append(f'<image href="{img_data_uri(name + ".png")}" x="{x}" y="252" width="36" height="36"/>')
+        x += 41
+    # Subtle divider between eras
+    x += 4
+    out.append(f'<line x1="{x}" y1="258" x2="{x}" y2="282" stroke="{border_soft}" stroke-width="1"/>')
+    x += 12
+    # SBG square pixel badges (32x32 with subtle border)
+    for idx, name in enumerate(("badge_leader", "badge_spark", "badge_ignite", "badge_surge", "badge_flare")):
+        cid = f"sbgb-{mode}-{idx}"
+        out.append(
+            f'<clipPath id="{cid}"><rect x="{x}" y="254" width="32" height="32" rx="3"/></clipPath>'
+            f'<image href="{img_data_uri(name + ".png")}" x="{x}" y="254" width="32" height="32" clip-path="url(#{cid})"/>'
+            f'<rect x="{x}" y="254" width="32" height="32" rx="3" fill="none" stroke="{border_soft}" stroke-width="0.8"/>'
+        )
+        x += 38
+    return "\n  ".join(out)
 
 
 # Official untouchable AWS SBG Chip Icon (#161d26 / #42b4ff from clubUG/frontend/public/images/aws_ug_chip.svg)
@@ -286,10 +319,15 @@ def glyph_tile(kind: str, x: float, y: float, w: float, h: float, bg: str) -> st
 # Exact 5x5 SBG·UG Pixel Mosaic Mark from org avatar / Builder design tool
 def mosaic_mark(x: float, y: float, size: float, label: str = "SBG·UG") -> str:
     c = size / 5.0
+    row2 = (
+        [BUILDER["orange_dark"], "#000000", "#000000", "#000000", BUILDER["pink_dark"]]
+        if label
+        else [BUILDER["orange_dark"], BUILDER["green"], BUILDER["blue_dark"], BUILDER["purple"], BUILDER["pink_dark"]]
+    )
     rows = [
         [BUILDER["orange_dark"], BUILDER["green"], BUILDER["blue_dark"], BUILDER["purple"], BUILDER["pink_dark"]],
         [BUILDER["orange"], BUILDER["green_dark"], BUILDER["blue"], BUILDER["purple_dark"], BUILDER["pink"]],
-        [BUILDER["orange_dark"], "#000000", "#000000", "#000000", BUILDER["pink_dark"]],
+        row2,
         [BUILDER["orange"], BUILDER["green_dark"], BUILDER["blue"], BUILDER["purple_dark"], BUILDER["pink"]],
         [BUILDER["orange_dark"], BUILDER["green"], BUILDER["blue_dark"], BUILDER["purple"], BUILDER["pink_dark"]],
     ]
@@ -326,7 +364,7 @@ def builder_stripe(x: float, y: float, total_w: float, h: float, animated: bool 
 def build_hero(mode: str) -> str:
     t = THEMES[mode]
     return f"""
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 318" width="880" height="318" role="img" aria-label="AWS Student Builder Group — Universidad de Guayaquil" font-family="{FONT}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 286" width="880" height="286" role="img" aria-label="AWS Student Builder Group — Universidad de Guayaquil" font-family="{FONT}">
   <defs>
     <style>
       .seg-0 {{ animation: segGlow 4.5s ease-in-out infinite 0.00s; }}
@@ -346,19 +384,13 @@ def build_hero(mode: str) -> str:
         92%      {{ transform: translateX(220px); opacity: 0; }}
         100%     {{ transform: translateX(220px); opacity: 0; }}
       }}
-      .dot-ring {{ transform-box: fill-box; transform-origin: center; animation: ping 2.8s cubic-bezier(0,0,0.2,1) infinite; }}
-      @keyframes ping {{
-        0%   {{ transform: scale(1); opacity: 0.85; }}
-        75%  {{ transform: scale(2.5); opacity: 0; }}
-        100% {{ transform: scale(2.5); opacity: 0; }}
-      }}
       .cursor {{ animation: blink 1.15s step-end infinite; }}
       @keyframes blink {{
         0%, 49%  {{ opacity: 1; }}
         50%, 100% {{ opacity: 0; }}
       }}
       @media (prefers-reduced-motion: reduce) {{
-        .seg-0, .seg-1, .seg-2, .seg-3, .seg-4, .sheen, .dot-ring, .cursor {{ animation: none; }}
+        .seg-0, .seg-1, .seg-2, .seg-3, .seg-4, .sheen, .cursor {{ animation: none; }}
       }}
     </style>
 
@@ -378,12 +410,7 @@ def build_hero(mode: str) -> str:
     </linearGradient>
   </defs>
 
-  <!-- Top architectural meta bar -->
-  <text x="20" y="20" font-size="9.5" fill="{t['muted']}" letter-spacing="1.8">COMUNIDAD ESTUDIANTIL OFICIAL · GUAYAQUIL, EC</text>
-  <circle class="dot-ring" cx="722" cy="16.5" r="3" fill="{t['green']}"/>
-  <circle cx="722" cy="16.5" r="2.6" fill="{t['green']}"/>
-  <text x="732" y="20" font-size="9" fill="{t['muted']}" letter-spacing="1.4">FCMF · OPEN SOURCE</text>
-
+  <g transform="translate(0, -22)">
   <!-- Main card canvas -->
   <rect x="20" y="30" width="840" height="270" fill="{t['card_bg']}"/>
   <rect x="20" y="30" width="840" height="270" fill="url(#h-grid-{mode})"/>
@@ -391,7 +418,7 @@ def build_hero(mode: str) -> str:
 
   <!-- Structural hairline grid (AWS Builder design tool style) -->
   <rect x="20" y="30" width="840" height="270" fill="none" stroke="{t['border']}" stroke-width="1"/>
-  <line x1="68" y1="30" x2="68" y2="294" stroke="{t['border']}" stroke-width="1"/>
+  <line x1="68" y1="30" x2="68" y2="246" stroke="{t['border']}" stroke-width="1"/>
   <line x1="602" y1="30" x2="602" y2="246" stroke="{t['border']}" stroke-width="1"/>
   <line x1="20" y1="246" x2="860" y2="246" stroke="{t['border']}" stroke-width="1"/>
 
@@ -402,17 +429,13 @@ def build_hero(mode: str) -> str:
   </g>
 
   <!-- Left zone: dashed Builder topic pill -->
-  <rect x="92" y="54" width="242" height="24" fill="{t['surface']}" stroke="{t['border']}" stroke-width="1" stroke-dasharray="4 3"/>
-  <text x="104" y="70" font-size="10.5"><tspan fill="{t['dim']}">$ </tspan><tspan fill="{t['green']}">aws sbg-ug --community</tspan></text>
+  <rect x="92" y="64" width="242" height="24" fill="{t['surface']}" stroke="{t['border']}" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="104" y="80" font-size="10.5"><tspan fill="{t['dim']}">$ </tspan><tspan fill="{t['green']}">aws sbg-ug --community</tspan></text>
 
-  <!-- Left zone: Headline & Copy -->
-  <text x="92" y="122" font-size="29" font-weight="700" fill="{t['text']}" letter-spacing="-0.6">AWS Student Builder Group</text>
-  <text x="92" y="152" font-family="{FONT_SANS}" font-size="17" font-weight="500" fill="{t['subtext']}">Universidad de Guayaquil</text>
-
-  <text x="92" y="184" font-size="10.8" fill="{t['muted']}" letter-spacing="0.15">Aprendemos cloud construyendo en la FCMF: talleres prácticos,</text>
-  <text x="92" y="201" font-size="10.8" fill="{t['muted']}" letter-spacing="0.15">certificaciones AWS, comunidad y proyectos open source.</text>
-
-  <text x="92" y="229" font-size="10.5" fill="{t['blue']}" letter-spacing="0.4">&gt; <tspan fill="{t['text']}">building cloud talent in Ecuador</tspan><tspan class="cursor" fill="{t['orange']}">_</tspan></text>
+  <!-- Left zone: Headline & tagline -->
+  <text x="92" y="132" font-size="29" font-weight="700" fill="{t['text']}" letter-spacing="-0.6">AWS Student Builder Group</text>
+  <text x="92" y="164" font-family="{FONT_SANS}" font-size="17.5" font-weight="500" fill="{t['subtext']}">Universidad de Guayaquil</text>
+  <text x="92" y="206" font-size="11.2" fill="{t['blue']}" letter-spacing="0.4">&gt; <tspan fill="{t['text']}">building cloud talent in Ecuador</tspan><tspan class="cursor" fill="{t['orange']}">_</tspan></text>
 
   <!-- Right zone: Framed 5x5 SBG·UG Pixel Mosaic with animated sheen -->
   <rect x="660" y="46" width="142" height="142" fill="{t['card_bg']}" stroke="{t['border']}" stroke-width="1"/>
@@ -427,14 +450,31 @@ def build_hero(mode: str) -> str:
   {glyph_tile("arch", 731, 202, 64.5, 44, BUILDER["blue"])}
   {glyph_tile("ring", 795.5, 202, 64.5, 44, BUILDER["purple"])}
 
-  <!-- Bottom lockup bar: Untouchable AWS SBG Chip Icon | Label | Site -->
-  {aws_chip_svg(28, 254, 32)}
-  <text x="88" y="270" font-size="12" font-weight="700" fill="{t['text']}">Student Builder Group</text>
-  <text x="88" y="284" font-size="9.5" fill="{t['dim']}" letter-spacing="0.6">AWS User Group Ecuador · FCMF</text>
-  <text x="840" y="275" text-anchor="end" font-size="11.5" font-weight="600" fill="{t['text']}">aws-sbg-ug.tech</text>
+  <!-- Bottom lockup bar: Brand evolution sequence (Cloud Club -> SBG Chip -> SBG Mosaic) -->
+  <clipPath id="cc-clip-{mode}">
+    <rect x="34" y="254" width="32" height="32" rx="4"/>
+  </clipPath>
+  <image href="{img_data_uri(f'cloud_club_{mode}.png')}" x="34" y="254" width="32" height="32" clip-path="url(#cc-clip-{mode})"/>
+  <rect x="34" y="254" width="32" height="32" rx="4" fill="none" stroke="{t['border_soft']}" stroke-width="0.9"/>
+
+  <text x="80" y="274" text-anchor="middle" font-size="11" fill="{t['dim']}">→</text>
+
+  {aws_chip_svg(94, 254, 32)}
+
+  <text x="140" y="274" text-anchor="middle" font-size="11" fill="{t['dim']}">→</text>
+
+  {mosaic_mark(154, 254, 32, "")}
+  <rect x="154" y="254" width="32" height="32" fill="none" stroke="{t['border_soft']}" stroke-width="0.9"/>
+
+  <line x1="204" y1="256" x2="204" y2="284" stroke="{t['border_soft']}" stroke-width="1"/>
+
+  {hero_badges_bar(mode, t['border_soft'])}
+
+  <text x="840" y="274" text-anchor="end" font-size="11.5" font-weight="600" fill="{t['text']}">aws-sbg-ug.tech</text>
 
   <!-- Bottom animated 5-color Builder accent bar -->
   {builder_stripe(20, 294, 840, 6, animated=True)}
+  </g>
 </svg>
 """
 
@@ -507,7 +547,7 @@ def build_telemetry(mode: str) -> str:
         )
 
     return f"""
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 356" width="880" height="356" role="img" aria-label="Impacto y Ecosistema — AWS SBG UG" font-family="{FONT}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 316" width="880" height="316" role="img" aria-label="Impacto y Ecosistema — AWS SBG UG" font-family="{FONT}">
   <defs>
     <style>
       .tbar {{ animation: barGlow 4.6s ease-in-out infinite; }}
@@ -520,10 +560,7 @@ def build_telemetry(mode: str) -> str:
     </style>
   </defs>
 
-  <text x="20" y="20" font-size="9.5" fill="{t['text']}" letter-spacing="2">IMPACTO &amp; MÉTRICAS — LO QUE CONSTRUIMOS EN LA UG</text>
-  <text x="860" y="20" text-anchor="end" font-size="9.5" fill="{t['dim']}" letter-spacing="1.4">FIG. 01</text>
-  <line x1="20" y1="31" x2="860" y2="31" stroke="{t['border']}" stroke-width="0.75"/>
-
+  <g transform="translate(0, -36)">
   {"".join(kpi_cards)}
 
   <!-- Left panel: Recent Events -->
@@ -537,6 +574,7 @@ def build_telemetry(mode: str) -> str:
   <text x="472" y="164" font-size="9.5" font-weight="700" fill="{t['text']}" letter-spacing="1.8">ÁREAS DE ENFOQUE</text>
   <line x1="472" y1="174" x2="840" y2="174" stroke="{t['border_soft']}" stroke-width="0.75"/>
   {"".join(meter_rows)}
+  </g>
 </svg>
 """
 
@@ -593,55 +631,89 @@ def build_pillar_card(pillar: dict, mode: str, idx: int) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 5. CORE TEAM & FACULTY ADVISOR ARCHITECTURAL GRID
+# 5. CORE TEAM & FACULTY ADVISOR (Pure-vector architectural UI cards)
 # ---------------------------------------------------------------------------
 def build_team(mode: str) -> str:
     t = THEMES[mode]
 
-    # Top row: Faculty Advisor
+    # Top row: Faculty Advisor feature card
     advisor_svg = f"""
-  <rect x="20" y="10" width="840" height="52" fill="{t['card_bg']}" stroke="{t['border']}" stroke-width="0.9"/>
-  <rect x="20" y="10" width="4" height="52" fill="{BUILDER['ug_blue']}"/>
-  <rect x="38" y="20" width="32" height="32" fill="{BUILDER['ug_blue']}"/>
-  <text x="54" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">{ADVISOR['initials']}</text>
-  <text x="84" y="34" font-size="12.5" font-weight="700" fill="{t['text']}">{esc(ADVISOR['name'])}</text>
-  <text x="84" y="50" font-size="9.6" fill="{t['muted']}">{esc(ADVISOR['role'])}</text>
-  <rect x="698" y="24" width="144" height="22" fill="{t['surface']}" stroke="{t['border']}" stroke-width="0.8" stroke-dasharray="3 2"/>
-  <text x="770" y="38.5" text-anchor="middle" font-size="8.6" font-weight="600" fill="{t['ug_blue']}" letter-spacing="1.0">FACULTY ADVISOR</text>
+  <rect x="20" y="8" width="840" height="68" fill="{t['card_bg']}" stroke="{t['border']}" stroke-width="0.9"/>
+  <rect x="20" y="8" width="4" height="68" fill="{BUILDER['ug_blue']}"/>
+  <rect x="38" y="20" width="44" height="44" fill="{BUILDER['ug_blue']}"/>
+  <text x="60" y="47" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">{ADVISOR['initials']}</text>
+  <text x="98" y="38" font-size="13.5" font-weight="700" fill="{t['text']}">{esc(ADVISOR['name'])}</text>
+  <text x="98" y="56" font-size="9.8" fill="{t['muted']}">{esc(ADVISOR['role'])}</text>
+  <rect x="692" y="30" width="150" height="24" fill="{t['surface']}" stroke="{t['border']}" stroke-width="0.8" stroke-dasharray="3 2"/>
+  <text x="767" y="45.5" text-anchor="middle" font-size="8.6" font-weight="700" fill="{t['ug_blue']}" letter-spacing="1.0">FACULTY ADVISOR</text>
 """
 
-    # 3x3 Core Team Grid
-    gw = 840.0
-    cw = gw / 3.0
-    ch = 72.0
-    oy = 74.0
-    cells = [
-        f'<rect x="20" y="{oy:.1f}" width="{gw:.1f}" height="{ch * 3:.1f}" fill="{t["card_bg"]}" stroke="{t["border"]}" stroke-width="0.9"/>',
-        f'<line x1="{20 + cw:.1f}" y1="{oy:.1f}" x2="{20 + cw:.1f}" y2="{oy + ch * 3:.1f}" stroke="{t["border_soft"]}" stroke-width="0.9"/>',
-        f'<line x1="{20 + cw * 2:.1f}" y1="{oy:.1f}" x2="{20 + cw * 2:.1f}" y2="{oy + ch * 3:.1f}" stroke="{t["border_soft"]}" stroke-width="0.9"/>',
-        f'<line x1="20" y1="{oy + ch:.1f}" x2="{20 + gw:.1f}" y2="{oy + ch:.1f}" stroke="{t["border_soft"]}" stroke-width="0.9"/>',
-        f'<line x1="20" y1="{oy + ch * 2:.1f}" x2="{20 + gw:.1f}" y2="{oy + ch * 2:.1f}" stroke="{t["border_soft"]}" stroke-width="0.9"/>',
-    ]
+    # 3x3 separated modular Core Team cards (pure vector, clean hierarchy)
+    gap = 12.0
+    cw = (840.0 - gap * 2) / 3.0  # 272px
+    ch = 92.0
+    oy = 90.0
+    cards = []
 
-    for idx, (initials, name, role, fav, acc) in enumerate(TEAM_MEMBERS):
+    for idx, (initials, name, role, fav, area_tag, acc) in enumerate(TEAM_MEMBERS):
         col = idx % 3
         row = idx // 3
-        x = 20.0 + col * cw
-        y = oy + row * ch
-        badge_bg = BUILDER[acc]
-        badge_fg = "#000000" if acc in ("green",) else "#FFFFFF"
-        cells.append(
-            f'<rect x="{x + 16:.1f}" y="{y + 18:.1f}" width="34" height="34" fill="{badge_bg}"/>'
-            f'<text x="{x + 33:.1f}" y="{y + 39:.1f}" text-anchor="middle" font-size="11" font-weight="700" fill="{badge_fg}">{initials}</text>'
-            f'<text x="{x + 62:.1f}" y="{y + 28:.1f}" font-size="11.5" font-weight="700" fill="{t["text"]}">{esc(name)}</text>'
-            f'<text x="{x + 62:.1f}" y="{y + 43:.1f}" font-size="8.6" fill="{t[acc]}">{esc(role)}</text>'
-            f'<text x="{x + 62:.1f}" y="{y + 56:.1f}" font-size="8.2" fill="{t["dim"]}">{esc(fav)}</text>'
+        x = 20.0 + col * (cw + gap)
+        y = oy + row * (ch + gap)
+        accent_hex = BUILDER[acc]
+        badge_fg = "#000000" if acc == "green" else "#FFFFFF"
+
+        cards.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" fill="{t["card_bg"]}" stroke="{t["border"]}" stroke-width="0.9"/>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="3" fill="{accent_hex}"/>'
+            # Monogram square
+            f'<rect x="{x + 14:.1f}" y="{y + 15:.1f}" width="38" height="38" fill="{accent_hex}"/>'
+            f'<text x="{x + 33:.1f}" y="{y + 39:.1f}" text-anchor="middle" font-size="13" font-weight="700" fill="{badge_fg}" letter-spacing="0.4">{initials}</text>'
+            # Corner index
+            f'<text x="{x + cw - 12:.1f}" y="{y + 19:.1f}" text-anchor="end" font-size="7.8" fill="{t["dim"]}" letter-spacing="0.5">{idx + 1:02d}</text>'
+            # Name & Role
+            f'<text x="{x + 64:.1f}" y="{y + 32:.1f}" font-size="12.2" font-weight="700" fill="{t["text"]}">{esc(name)}</text>'
+            f'<text x="{x + 64:.1f}" y="{y + 47:.1f}" font-size="8.6" font-weight="600" fill="{t[acc]}">{esc(role)}</text>'
+            # Subtle bottom meta strip
+            f'<line x1="{x + 14:.1f}" y1="{y + 64:.1f}" x2="{x + cw - 14:.1f}" y2="{y + 64:.1f}" stroke="{t["border_soft"]}" stroke-width="0.8"/>'
+            f'<circle cx="{x + 18:.1f}" cy="{y + 77:.1f}" r="2.2" fill="{accent_hex}"/>'
+            f'<text x="{x + 26:.1f}" y="{y + 80:.1f}" font-size="8.1" fill="{t["dim"]}">{esc(fav)}</text>'
+            f'<text x="{x + cw - 14:.1f}" y="{y + 80:.1f}" text-anchor="end" font-size="7.4" font-weight="600" fill="{t["muted"]}" letter-spacing="0.8">{area_tag}</text>'
         )
 
     return f"""
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 302" width="880" height="302" role="img" aria-label="Core Team — AWS Student Builder Group at UG" font-family="{FONT}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 398" width="880" height="398" role="img" aria-label="Core Team — AWS Student Builder Group at UG" font-family="{FONT}">
   {advisor_svg}
-  {"".join(cells)}
+  {"".join(cards)}
+</svg>
+"""
+
+
+# ---------------------------------------------------------------------------
+# 5B. CAREER BANNER (Clickable link to https://ccidia.codeberg.page/)
+# ---------------------------------------------------------------------------
+def build_career_banner(mode: str) -> str:
+    t = THEMES[mode]
+    return f"""
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 86" width="880" height="86" role="img" aria-label="Carrera de Ciencia de Datos e Inteligencia Artificial — Universidad de Guayaquil" font-family="{FONT}">
+  <defs>
+    <pattern id="cb-dots-{mode}" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="0.9" fill="{t['dot']}"/>
+    </pattern>
+  </defs>
+
+  <rect x="20" y="8" width="840" height="70" fill="{t['card_bg']}" stroke="{t['border']}" stroke-width="0.9"/>
+  <rect x="590" y="8" width="270" height="70" fill="url(#cb-dots-{mode})"/>
+  <rect x="20" y="8" width="5" height="70" fill="{BUILDER['ug_blue']}"/>
+  <line x1="590" y1="8" x2="590" y2="78" stroke="{t['border_soft']}" stroke-width="0.9"/>
+
+  <!-- Main headline & subtitle -->
+  <text x="44" y="38" font-family="{FONT_SANS}" font-size="18.5" font-weight="700" fill="{t['text']}">Ciencia de Datos e Inteligencia Artificial</text>
+  <text x="44" y="59" font-size="10.0" fill="{t['muted']}">De esta carrera nacen el Leader y el Core Team actual de AWS SBG UG.</text>
+
+  <!-- Right CTA pill -->
+  <rect x="618" y="26" width="214" height="34" fill="{BUILDER['ug_blue']}"/>
+  <text x="725" y="47" text-anchor="middle" font-size="11.0" font-weight="700" fill="#FFFFFF" letter-spacing="0.3">ccidia.codeberg.page ↗</text>
 </svg>
 """
 
@@ -719,7 +791,6 @@ def main() -> None:
         ("01", "COMUNIDAD & IMPACTO", "~/01-impacto", "blue"),
         ("02", "PILARES & ENFOQUE", "~/02-pilares", "purple"),
         ("03", "EQUIPO & COMUNIDAD", "~/03-equipo", "green"),
-        ("04", "RECURSOS & ENLACES", "~/04-recursos", "orange"),
     ]
 
     for mode in ("dark", "light"):
@@ -730,7 +801,7 @@ def main() -> None:
         for idx, pillar in enumerate(PILLARS):
             write_svg(f"pillar-{pillar['num']}-{mode}.svg", build_pillar_card(pillar, mode, idx))
         write_svg(f"team-{mode}.svg", build_team(mode))
-        write_svg(f"resources-{mode}.svg", build_resources(mode))
+        write_svg(f"career-{mode}.svg", build_career_banner(mode))
         write_svg(f"footer-{mode}.svg", build_footer(mode))
 
     svgs = sorted(ASSETS.glob("*.svg"))
