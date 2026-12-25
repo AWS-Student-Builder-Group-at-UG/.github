@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 94" width="880" height="94" role="img" aria-label="Certificaciones" font-family="'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, Menlo, Consolas, monospace">
+  <defs>
+    <style>
+      .bar-glow { animation: cardPulse 4.6s ease-in-out infinite 0.45s; }
+      @keyframes cardPulse {
+        0%, 100% { opacity: 0.65; }
+        30%      { opacity: 1.00; }
+        60%      { opacity: 0.65; }
+      }
+      @media (prefers-reduced-motion: reduce) { .bar-glow { animation: none; } }
+    </style>
+  </defs>
+
+  <rect x="20" y="6" width="840" height="80" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+  <rect class="bar-glow" x="20" y="6" width="4" height="80" fill="#B052FF"/>
+
+  <!-- Builder geometric glyph tile -->
+  <rect x="40.0" y="22.0" width="48.0" height="48.0" fill="#B052FF"/><circle cx="64.0" cy="46.0" r="14.9" fill="#000000"/><circle cx="64.0" cy="46.0" r="6.0" fill="#B052FF"/>
+
+  <!-- Number + Title + Description -->
+  <text x="106" y="34" font-size="11" font-weight="700" fill="#8329D4" letter-spacing="1.2">02</text>
+  <text x="134" y="34" font-size="14.5" font-weight="700" fill="#0F172A" letter-spacing="0.2">Certificaciones</text>
+  <rect x="772.8" y="20" width="67.2" height="19" fill="#F6F7FA" stroke="#CBD5E1" stroke-width="0.7" stroke-dasharray="3 2"/><text x="806.4" y="33" text-anchor="middle" font-size="8.8" fill="#334155" letter-spacing="0.2">vouchers</text><rect x="685.8" y="20" width="80.0" height="19" fill="#F6F7FA" stroke="#CBD5E1" stroke-width="0.7" stroke-dasharray="3 2"/><text x="725.8" y="33" text-anchor="middle" font-size="8.8" fill="#334155" letter-spacing="0.2">simulacros</text><rect x="598.8" y="20" width="80.0" height="19" fill="#F6F7FA" stroke="#CBD5E1" stroke-width="0.7" stroke-dasharray="3 2"/><text x="638.8" y="33" text-anchor="middle" font-size="8.8" fill="#334155" letter-spacing="0.2">study-jams</text>
+  <text x="106" y="60" font-size="10.4" fill="#475569" letter-spacing="0.1">Rutas de estudio, microcredenciales y asesoría para alcanzar certificaciones oficiales de AWS.</text>
+</svg>
